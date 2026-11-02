@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="shortcut icon" href="public/imagens/ClassHub.icon.png" type="image/x-icon">
+    <link rel="shortcut icon" href="http://localhost:3000/images/ClassHub.icon.png">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <title>ClassHub</title>
@@ -24,8 +24,32 @@
         <div v-if="!displayCart">
             <h2>After-School Lessons</h2>
 
+            <div class="search-container">
+            <label for="lessonSearch">Search lessons:</label>
+
+            <input
+                id="lessonSearch"
+                type="search"
+                v-model="searchQuery"
+                @keyup.enter="searchLessons"
+                placeholder="Search by subject, location, price or availability"
+            >
+
+            <button @click="searchLessons">
+                Search
+            </button>
+
+            <button @click="clearSearch">
+                Clear
+            </button>
+        </div>
+
+        <p v-if="searchResults.length === 0">
+            No lessons found. Try another search.
+        </p>
+
             <div class="sorting-controls">
-                <h3>Sort Lessons</h3>
+                
 
                 <label for="sortType">Sort lessons by:</label>
 
@@ -85,7 +109,7 @@
             <p>Total items in cart: {{ numberOfItems}}</p>
             <p v-if="numberOfItems === 0"> Your Cart is empty</p>
             <div
-                v-for="lesson in sortedLessons"
+                v-for="lesson in lessons"
                 :key="lesson.id"
             >
             
@@ -139,7 +163,7 @@
                     id="customerTelephone"
                     v-model.trim="order.telephone"
                     placeholder="Enter you telephone number" pattern="[0-9]+"
-                    title="Please enter numbers only." required
+                    title="Please enter numbers only." autocomplete="on" required
                 >
 
                 <button
@@ -268,7 +292,11 @@
 
                     sortAscending: true,
 
-                    sortType: "price"
+                    sortType: "price",
+
+                    searchQuery: "",
+
+                    searchResults: []
                 };
 
             },
@@ -286,6 +314,7 @@
                         }
 
                         this.lessons = await response.json();
+
                         const images = {
                             1001: "Maths.lesson.png",
                             1002: "English.lesson.png",
@@ -298,14 +327,19 @@
                             1009: "Piano.activities.png",
                             1010: "Football.activities.png"
                         };
+
                         this.lessons.forEach(lesson => {
-                            lesson.images = "http://localhost:3000/images/" + images[lesson.id];
+                            lesson.image =
+                                "http://localhost:3000/images/" +
+                                images[lesson.id];
 
                             lesson.alt = lesson.subject + " lesson";
                         });
 
+                        this.searchResults = this.lessons;
+
                     } catch (error) {
-                    console.error("Error fetching lessons:", error);
+                        console.error("Error fetching lessons:", error);
                     }
                 },
                 
@@ -349,7 +383,7 @@
 
                     const orderData = {
                         name: this.order.name,
-                        telephone: this.order.telefone,
+                        telephone: this.order.telephone,
                         cart: [...this.cart] 
                     };
 
@@ -377,7 +411,59 @@
                         console.error("Fail to submitting order:", error);
                         alert("Your order could not be submitted. Please try Again");
                     }
+                },
+
+                async searchLessons() {
+                    const searchTerm = this.searchQuery.trim();
+
+                    if (searchTerm === "") {
+                        this.searchResults = this.lessons;
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch(
+                        "http://localhost:3000/search?q=" +
+                        encodeURIComponent(searchTerm)
+                    );
+
+                        if (!response.ok) {
+                            throw new Error("Failed to search lessons");
+                        }
+
+                        const results = await response.json();
+
+                        const images = {
+                            1001: "Maths.lesson.png",
+                            1002: "English.lesson.png",
+                            1003: "Biology.lesson.png",
+                            1004: "History.lesson.png",
+                            1005: "Physics.lesson.png",
+                            1006: "Chemistry.lesson.png",
+                            1007: "Science.lesson.png",
+                            1008: "Coding.lesson.png",
+                            1009: "Piano.activities.png",
+                            1010: "Football.activities.png"
+                        };
+
+                    results.forEach(lesson => {
+                        lesson.image = "http://localhost:3000/images/" + images[lesson.id];
+                            
+
+                        lesson.alt = lesson.subject + " lesson";
+                    });
+
+                    this.searchResults = results;
+
+                } catch (error) {
+                    console.error("Error searching lessons:", error);
                 }
+            },
+
+            clearSearch() {
+                this.searchQuery = "";
+                this.searchResults = this.lessons;
+            }
             },
 
             computed: {
@@ -395,7 +481,7 @@
                 },
 
                 sortedLessons() {
-                    return [...this.lessons].sort((a, b) => {
+                    return [...this.searchResults].sort((a, b) => {
                         let result;
 
                         if (this.sortType === "price" || 
