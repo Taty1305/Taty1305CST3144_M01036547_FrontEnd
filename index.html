@@ -1,122 +1,159 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="shortcut icon" href="http://localhost:3000/images/ClassHub.icon.png">
+
+    <link rel="shortcut icon"
+        href="http://localhost:3000/images/ClassHub.icon.png">
+
     <link rel="stylesheet" href="style.css">
+
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
     <title>ClassHub</title>
-   
 </head>
 
 <body>
-    
+
     <div id="lesson">
+
         <h1>Welcome to ClassHub</h1>
 
         <button
             @click="toggleCart"
             :disabled="numberOfItems === 0 && !displayCart">
-            {{ displayCart ? 'Continue Shopping' : 'Checkout' }} ({{ numberOfItems }})<!--Shortcut to transition Button-->
-        </button>   
+
+            {{ displayCart ? 'Continue Shopping' : 'Checkout' }}
+            ({{ numberOfItems }})
+
+        </button>
+
+        <!-- LESSONS PAGE -->
 
         <div v-if="!displayCart">
+
             <h2>After-School Lessons</h2>
 
+            <!-- SEARCH -->
+
             <div class="search-container">
-            <label for="lessonSearch">Search lessons:</label>
 
-            <input
-                id="lessonSearch"
-                type="search"
-                v-model="searchQuery"
-                @keyup.enter="searchLessons"
-                placeholder="Search by subject, location, price or availability"
-            >
+                <label for="lessonSearch">Search lessons:</label>
 
-            <button @click="searchLessons">
-                Search
-            </button>
+                <input
+                    id="lessonSearch"
+                    type="search"
+                    v-model="searchQuery"
+                    @keyup.enter="searchLessons"
+                    placeholder="Search by subject, location, price or availability">
 
-            <button @click="clearSearch">
-                Clear
-            </button>
-        </div>
+                <button @click="searchLessons">
+                    Search
+                </button>
 
-        <p v-if="searchResults.length === 0">
-            No lessons found. Try another search.
-        </p>
+                <button @click="clearSearch">
+                    Clear
+                </button>
+
+            </div>
+
+            <p v-if="searchResults.length === 0">
+                No lessons found. Try another search.
+            </p>
+
+            <!-- SORTING -->
 
             <div class="sorting-controls">
-                
 
                 <label for="sortType">Sort lessons by:</label>
 
                 <select id="sortType" v-model="sortType">
+
                     <option value="price">Price</option>
                     <option value="availability">Availability</option>
                     <option value="location">Location</option>
                     <option value="subject">Subject</option>
+
                 </select>
 
                 <br><br>
 
                 <label for="sortAscending">
-                <input
-                    id="sortAscending"
-                    type="checkbox"
-                    v-model="sortAscending"
-                >
+
+                    <input
+                        id="sortAscending"
+                        type="checkbox"
+                        v-model="sortAscending">
+
                     Increasing order
+
                 </label>
+
             </div>
+
             <br>
+
+            <!-- LESSON CARDS -->
 
             <div class="lessons-container">
 
-                <div 
+                <div
                     class="lesson-card"
                     v-for="lesson in sortedLessons"
-                    :key="lesson.id"
-                    >
+                    :key="lesson.id">
 
-                    <img 
+                    <img
                         :src="lesson.image"
                         :alt="lesson.alt"
-                        width="300"
-                    >
+                        width="300">
 
                     <h3>Lesson: {{ lesson.subject }}</h3>
+
                     <p>ID: {{ lesson.id }}</p>
+
                     <p>Location: {{ lesson.location }}</p>
+
                     <p>Price: £{{ lesson.price }}</p>
+
                     <p>Availability: {{ lesson.availability }}</p>
 
-                    <button 
-                        @click= "addToCart(lesson)" 
-                        :disabled= "!canAddToCart(lesson)"
-                    > 
+                    <button
+                        @click="addToCart(lesson)"
+                        :disabled="!canAddToCart(lesson)">
+
                         Add to Cart
+
                     </button>
+
                 </div>
+
             </div>
-            
+
         </div>
 
+        <!-- CHECKOUT PAGE -->
+
         <div v-else>
-            <h2>CheckOut</h2>
-            <p>Total items in cart: {{ numberOfItems}}</p>
-            <p v-if="numberOfItems === 0"> Your Cart is empty</p>
+
+            <h2>Checkout</h2>
+
+            <p>Total items in cart: {{ numberOfItems }}</p>
+
+            <p v-if="numberOfItems === 0">
+                Your Cart is empty
+            </p>
+
+            <!-- CART ITEMS -->
+
             <div
                 v-for="lesson in lessons"
-                :key="lesson.id"
-            >
-            
+                :key="lesson.id">
+
                 <div
                     class="checkout-card"
-                    v-if="countLessonInCart(lesson.id) > 0"
-                >
+                    v-if="countLessonInCart(lesson.id) > 0">
 
                     <h3>{{ lesson.subject }}</h3>
 
@@ -126,169 +163,103 @@
                         Quantity: {{ countLessonInCart(lesson.id) }}
                     </p>
 
-                    <p> Price per lesson: £{{ lesson.price }}</p>
-
                     <p>
-                        Subtotal: £{{ lesson.price * countLessonInCart(lesson.id) }}
+                        Price per lesson: £{{ lesson.price }}
                     </p>
 
-                    <button 
-                        @click="removeFromCart(lesson)">
+                    <p>
+                        Subtotal:
+                        £{{ lesson.price * countLessonInCart(lesson.id) }}
+                    </p>
+
+                    <button @click="removeFromCart(lesson)">
                         Remove one
                     </button>
-                    
+
                 </div>
+
             </div>
 
-            <form 
+            <!-- CUSTOMER INFORMATION -->
+
+            <form
                 v-if="numberOfItems > 0"
                 @submit.prevent="checkout">
 
                 <h3>Customer Information</h3>
-                <label for="customerName">Full Name: </label>
-                <input 
-                    type="text"
-                    id="customerName" 
-                    v-model.trim="order.name"
-                    placeholder="Enter your full name" 
-                    pattern="[A-Za-z ]+"
-                    title="Please enter letters and spaces only." required>
 
-                <label for="customerTelephone">
-                    Telephone Number: 
+                <label for="customerName">
+                    Full Name:
                 </label>
 
-                <input 
+                <input
+                    type="text"
+                    id="customerName"
+                    v-model.trim="order.name"
+                    placeholder="Enter your full name"
+                    pattern="[A-Za-z ]+"
+                    title="Please enter letters and spaces only."
+                    required>
+
+                <label for="customerTelephone">
+                    Telephone Number:
+                </label>
+
+                <input
                     type="tel"
                     id="customerTelephone"
                     v-model.trim="order.telephone"
-                    placeholder="Enter you telephone number" pattern="[0-9]+"
-                    title="Please enter numbers only." autocomplete="on" required
-                >
+                    placeholder="Enter your telephone number"
+                    pattern="[0-9]+"
+                    title="Please enter numbers only."
+                    autocomplete="on"
+                    required>
 
                 <button
                     type="submit"
-                    :disabled="!canCheckout">
-                    Confirm Order
+                    :disabled="!canCheckout || submitting">
+
+                    {{ submitting ? 'Submitting...' : 'Place Order' }}
+
                 </button>
 
             </form>
 
-            <p v-if="orderConfirmed" class="success"> Your order has been confirmed</p>
+            <p v-if="orderConfirmed" class="success">
+                Your order has been confirmed.
+            </p>
 
         </div>
-    </div> 
+
+    </div>
+
 
     <script type="module">
-        const {createApp} = Vue
-        const myApp = createApp ({
+
+        const { createApp } = Vue;
+
+        const myApp = createApp({
+
+            // DATA
 
             data() {
+
                 return {
 
-                    lessons: [], 
-                            /*   {
-                            id: 1001,
-                            subject: 'Maths',
-                            location: "Hendon",
-                            price: 25,
-                            availability: 5,
-                            image:"public/imagens/Maths.lesson.png",
-                            alt: "Maths lesson"
-                        },
-                        {
-                            id: 1002,
-                            subject: 'English',
-                            location: "Golders Green",
-                            price: 30,
-                            availability: 5,
-                            image:"public/imagens/English.lesson.png",
-                            alt: "English lesson"   
-                        },
-                        {
-                            id: 1003,
-                            subject: 'Biology',
-                            location: "Hendon",
-                            price: 40,
-                            availability: 5,
-                            image:"public/imagens/Biology.lesson.png",
-                            alt: "Biology lesson"   
-                        },
-                        {
-                            id: 1004,
-                            subject: 'History',
-                            location: "Kilburn",
-                            price: 30,
-                            availability: 5,
-                            image:"public/imagens/History.lesson.png",
-                            alt: "History lesson"   
-                        },
-                        {
-                            id: 1005,
-                            subject: 'Physics',
-                            location: "Hendon",
-                            price: 20,
-                            availability: 5,
-                            image:"public/imagens/Physics.lesson.png",
-                            alt: "Physics lesson",   
-                        },
-                        {
-                            id: 1006,
-                            subject: 'Chemistry',
-                            location: "Golders Green",
-                            price: 30,
-                            availability: 5,
-                            image:"public/imagens/Chemistry.lesson.png",
-                            alt: "Chemistry lesson"   
-                        },
-                        {
-                            id: 1007,
-                            subject: 'Science',
-                            location: "Hendon",
-                            price: 40,
-                            availability: 5,
-                            image:"public/imagens/Science.lesson.png",
-                            alt: "Science lesson"   
-                        },
-                        {
-                            id: 1008,
-                            subject: 'Coding',
-                            location: "Hendon",
-                            price: 40,
-                            availability: 5,
-                            image:"public/imagens/Coding.lesson.png",
-                            alt: "Coding lesson"   
-                        },
-                        {
-                            id:1009,
-                            subject: "Piano",
-                            location: "Hendon",
-                            price: 40,
-                            availability: 5,
-                            image: "public/imagens/Piano.activities.png",
-                            alt: "Piano lesson"
-                        },
-                        {
-                            id:1010,
-                            subject: "Football",
-                            location: "Hendon",
-                            price: 20,
-                            availability: 5,
-                            image: "public/imagens/Football.activities.png",
-                            alt: "Football lesson"
-                        }
-
-                    ],*/
+                    lessons: [],
 
                     cart: [],
+
                     displayCart: false,
-                    
+
                     order: {
                         name: "",
                         telephone: ""
                     },
 
                     orderConfirmed: false,
+
+                    submitting: false,
 
                     sortAscending: true,
 
@@ -297,23 +268,39 @@
                     searchQuery: "",
 
                     searchResults: []
+
                 };
 
             },
 
+
+            // METHODS
+
             methods: {
-                //Send a request t back-end server to converts the JSON File and return the lessons
+
+                // GET - Retrieve lessons from the backend
+
                 async fetchData() {
+
                     const url = "http://localhost:3000/lessons";
 
                     try {
+
                         const response = await fetch(url);
 
                         if (!response.ok) {
-                            throw new Error("Failed to fetch lessons");
+                            throw new Error(
+                                "Failed to fetch lessons: " + response.status
+                            );
                         }
 
-                        this.lessons = await response.json();
+                        const data = await response.json();
+
+                        console.log("Lessons received:", data);
+
+                        this.lessons = data;
+
+                        // Lesson image mapping
 
                         const images = {
                             1001: "Maths.lesson.png",
@@ -329,109 +316,336 @@
                         };
 
                         this.lessons.forEach(lesson => {
+
                             lesson.image =
                                 "http://localhost:3000/images/" +
                                 images[lesson.id];
 
                             lesson.alt = lesson.subject + " lesson";
+
                         });
 
                         this.searchResults = this.lessons;
 
+                        console.log("Lessons displayed:", this.searchResults);
+
                     } catch (error) {
+
                         console.error("Error fetching lessons:", error);
+
                     }
+
                 },
-                
+
+
+                // ADD LESSON TO CART
+
                 addToCart(lesson) {
+
                     if (this.canAddToCart(lesson)) {
+
                         this.cart.push(lesson.id);
+
+                        const originalLesson = this.lessons.find(
+                            item => item.id === lesson.id
+                        );
+
+                        // Update original lesson if search returned a separate object
+
+                        if (originalLesson && originalLesson !== lesson) {
+                            originalLesson.availability--;
+                        }
+
                         lesson.availability--;
+
                         this.orderConfirmed = false;
+
                     }
-                    
+
                 },
+
+
+                // CHECK IF LESSON CAN BE ADDED
 
                 canAddToCart(lesson) {
+
                     return lesson.availability > 0;
+
                 },
+
+
+                // SHOW OR HIDE CART
 
                 toggleCart() {
+
                     this.displayCart = !this.displayCart;
+
                 },
-                
-                //Will counts how many times each lesson id will appears
+
+
+                // COUNT LESSONS IN CART
+
                 countLessonInCart(id) {
-                    return this.cart.filter(cartId => cartId === id).length;
+
+                    return this.cart.filter(
+                        cartId => cartId === id
+                    ).length;
+
                 },
-                
-                //Will removes only one matching ID and increases that lesson availability by one
+
+
+                // REMOVE ONE LESSON FROM CART
+
                 removeFromCart(lesson) {
+
                     const index = this.cart.indexOf(lesson.id);
 
-                    if(index !== -1) {
+                    if (index !== -1) {
+
                         this.cart.splice(index, 1);
+
+                        const originalLesson = this.lessons.find(
+                            item => item.id === lesson.id
+                        );
+
+                        if (originalLesson && originalLesson !== lesson) {
+                            originalLesson.availability++;
+                        }
+
                         lesson.availability++;
+
                         this.orderConfirmed = false;
+
                     }
+
                 },
 
+
+                // PUT - UPDATE LESSON AVAILABILITY IN MONGODB
+
+                async updateLesson(lesson) {
+
+                    const updateBody = {
+                        availability: lesson.availability
+                    };
+
+                    // Use MongoDB _id if available.
+                    // Otherwise use the coursework lesson ID.
+
+                    const lessonId = lesson._id || lesson.id;
+
+                    const url =
+                        "http://localhost:3000/lessons/" + lessonId;
+
+                    const response = await fetch(url, {
+
+                        method: "PUT",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify(updateBody)
+
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+
+                        console.error("Lesson update failed:", result);
+
+                        throw new Error(
+                            result.error || "Failed to update lesson"
+                        );
+
+                    }
+
+                    console.log("Lesson updated successfully:", result);
+
+                    return result;
+
+                },
+
+
+                // POST ORDER AND UPDATE LESSON AVAILABILITY
+
                 async checkout() {
-                    if (!this.canCheckout || this.numberOfItems ===0) {
+
+                    if (
+                        !this.canCheckout ||
+                        this.numberOfItems === 0 ||
+                        this.submitting
+                    ) {
                         return;
-                    }    
+                    }
+
+                    this.submitting = true;
+
+                    // Store the order details before resetting anything
 
                     const orderData = {
+
                         name: this.order.name,
+
                         telephone: this.order.telephone,
-                        cart: [...this.cart] 
+
+                        // Cart contains lesson IDs only
+
+                        cart: [...this.cart]
+
                     };
 
                     try {
-                        const response = await fetch("http://localhost:3000/orders", {
-                            method: "POST",
-                            headers: {
-                                "Content-Type": "application/json"
-                            },
-                            body: JSON.stringify(orderData)
-                        });
+
+                        console.log("Submitting order:", orderData);
+
+                        // STEP 1: SAVE ORDER IN MONGODB
+
+                        const response = await fetch(
+                            "http://localhost:3000/orders",
+                            {
+
+                                method: "POST",
+
+                                headers: {
+                                    "Content-Type": "application/json"
+                                },
+
+                                body: JSON.stringify(orderData)
+
+                            }
+                        );
+
+                        const orderResult = await response.json();
 
                         if (!response.ok) {
-                            throw new Error("Order Fail");
-                        }
-                        const result = await response.json();
-                        console.log(result.message);
 
-                //This will clear the cart after the order was confirmed
+                            throw new Error(
+                                orderResult.error || "Failed to save order"
+                            );
+
+                        }
+
+                        console.log(
+                            "Order saved successfully:",
+                            orderResult
+                        );
+
+
+                        // STEP 2: GET UNIQUE LESSON IDs FROM CART
+
+                        const uniqueLessonIds = [
+                            ...new Set(this.cart)
+                        ];
+
+
+                        // STEP 3: UPDATE EACH LESSON IN MONGODB
+
+                        for (const lessonId of uniqueLessonIds) {
+
+                            const lesson = this.lessons.find(
+                                item => item.id === lessonId
+                            );
+
+                            if (!lesson) {
+
+                                throw new Error(
+                                    "Lesson not found: " + lessonId
+                                );
+
+                            }
+
+                            console.log(
+                                "Updating lesson:",
+                                lesson.subject,
+                                "Availability:",
+                                lesson.availability
+                            );
+
+                            await this.updateLesson(lesson);
+
+                        }
+
+
+                        // STEP 4: EMPTY THE CART
+
                         this.cart = [];
+
+
+                        // STEP 5: RESET CUSTOMER DETAILS
+
                         this.order.name = "";
+
                         this.order.telephone = "";
+
+
+                        // STEP 6: CLEAR SEARCH AND RETURN TO LESSONS PAGE
+
+                        this.searchQuery = "";
+
+                        await this.fetchData();
+
+                        this.displayCart = false;
+
                         this.orderConfirmed = true;
+
+                        console.log(
+                            "Order completed and lesson availability refreshed."
+                        );
+
+
                     } catch (error) {
-                        console.error("Fail to submitting order:", error);
-                        alert("Your order could not be submitted. Please try Again");
+
+                        console.error(
+                            "Error submitting order:",
+                            error
+                        );
+
+                        alert(
+                            "Your order could not be completed: " +
+                            error.message
+                        );
+
+                    } finally {
+
+                        this.submitting = false;
+
                     }
+
                 },
 
+
+                // SEARCH LESSONS
+
                 async searchLessons() {
+
                     const searchTerm = this.searchQuery.trim();
 
                     if (searchTerm === "") {
+
                         this.searchResults = this.lessons;
+
                         return;
+
                     }
 
                     try {
+
                         const response = await fetch(
-                        "http://localhost:3000/search?q=" +
-                        encodeURIComponent(searchTerm)
-                    );
+                            "http://localhost:3000/search?q=" +
+                            encodeURIComponent(searchTerm)
+                        );
 
                         if (!response.ok) {
+
                             throw new Error("Failed to search lessons");
+
                         }
 
                         const results = await response.json();
+
+                        // Image mapping for search results
 
                         const images = {
                             1001: "Maths.lesson.png",
@@ -446,66 +660,119 @@
                             1010: "Football.activities.png"
                         };
 
-                    results.forEach(lesson => {
-                        lesson.image = "http://localhost:3000/images/" + images[lesson.id];
-                            
+                        results.forEach(lesson => {
 
-                        lesson.alt = lesson.subject + " lesson";
-                    });
+                            lesson.image =
+                                "http://localhost:3000/images/" +
+                                images[lesson.id];
 
-                    this.searchResults = results;
+                            lesson.alt = lesson.subject + " lesson";
 
-                } catch (error) {
-                    console.error("Error searching lessons:", error);
+                        });
+
+                        this.searchResults = results;
+
+                    } catch (error) {
+
+                        console.error("Error searching lessons:", error);
+
+                    }
+
+                },
+
+
+                // CLEAR SEARCH
+
+                clearSearch() {
+
+                    this.searchQuery = "";
+
+                    this.searchResults = this.lessons;
+
                 }
+
             },
 
-            clearSearch() {
-                this.searchQuery = "";
-                this.searchResults = this.lessons;
-            }
-            },
+
+            // COMPUTED PROPERTIES
 
             computed: {
-                
+
+                // TOTAL ITEMS IN CART
+
                 numberOfItems() {
+
                     return this.cart.length;
+
                 },
+
+
+                // CHECK CUSTOMER DETAILS AND CART
 
                 canCheckout() {
+
                     return (
+
                         this.order.name.trim() !== "" &&
+
                         this.order.telephone.trim() !== "" &&
+
                         this.numberOfItems > 0
+
                     );
+
                 },
 
+
+                // SORT LESSONS
+
                 sortedLessons() {
+
                     return [...this.searchResults].sort((a, b) => {
+
                         let result;
 
-                        if (this.sortType === "price" || 
-                            this.sortType === "availability") {
-                            
-                            result = a[this.sortType] - b[this.sortType];
-                        } else {
-                            result = a[this.sortType].localeCompare(
-                                b[this.sortType],undefined,{ sensitivity:"base"}
-                        );
-                    }
-                    return this.sortAscending ? result : -result;
-                    }
+                        if (
+                            this.sortType === "price" ||
+                            this.sortType === "availability"
+                        ) {
 
-                    )},
+                            result =
+                                a[this.sortType] - b[this.sortType];
+
+                        } else {
+
+                            result = a[this.sortType].localeCompare(
+                                b[this.sortType],
+                                undefined,
+                                { sensitivity: "base" }
+                            );
+
+                        }
+
+                        return this.sortAscending ? result : -result;
+
+                    });
+
+                }
+
             },
 
+
+            // LOAD DATA WHEN APP STARTS
+
             created() {
+
                 this.fetchData();
+
             }
+
         });
 
-        myApp.mount('#lesson');
+        myApp.mount("#lesson");
+
     </script>
-    
+
 </body>
+
 </html>
