@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <link rel="shortcut icon"
-        href="http://localhost:3000/images/ClassHub.icon.png">
+        href="https://taty1305cst3144-m01036547-backend.onrender.com/images/ClassHub.icon.png">
 
     <link rel="stylesheet" href="style.css">
 
@@ -21,8 +21,7 @@
 
         <h1>Welcome to ClassHub</h1>
 
-        <button
-            @click="toggleCart"
+        <button @click="toggleCart"
             :disabled="numberOfItems === 0 && !displayCart">
 
             {{ displayCart ? 'Continue Shopping' : 'Checkout' }}
@@ -70,25 +69,20 @@
                 <label for="sortType">Sort lessons by:</label>
 
                 <select id="sortType" v-model="sortType">
-
                     <option value="price">Price</option>
                     <option value="availability">Availability</option>
                     <option value="location">Location</option>
                     <option value="subject">Subject</option>
-
                 </select>
 
                 <br><br>
 
                 <label for="sortAscending">
-
                     <input
                         id="sortAscending"
                         type="checkbox"
                         v-model="sortAscending">
-
                     Increasing order
-
                 </label>
 
             </div>
@@ -212,7 +206,6 @@
                     placeholder="Enter your telephone number"
                     pattern="[0-9]+"
                     title="Please enter numbers only."
-                    autocomplete="on"
                     required>
 
                 <button
@@ -225,10 +218,6 @@
 
             </form>
 
-            <p v-if="orderConfirmed" class="success">
-                Your order has been confirmed.
-            </p>
-
         </div>
 
     </div>
@@ -238,12 +227,27 @@
 
         const { createApp } = Vue;
 
+        //Render backend address
+        const API_URL =
+            "https://taty1305cst3144-m01036547-backend.onrender.com";
+
+        // LESSON IMAGE FILES
+        const lessonImages = {
+            1001: "Maths.lesson.png",
+            1002: "English.lesson.png",
+            1003: "Biology.lesson.png",
+            1004: "History.lesson.png",
+            1005: "Physics.lesson.png",
+            1006: "Chemistry.lesson.png",
+            1007: "Science.lesson.png",
+            1008: "Coding.lesson.png",
+            1009: "Piano.activities.png",
+            1010: "Football.activities.png"
+        };
+
         const myApp = createApp({
 
-            // DATA
-
             data() {
-
                 return {
 
                     lessons: [],
@@ -257,8 +261,6 @@
                         telephone: ""
                     },
 
-                    orderConfirmed: false,
-
                     submitting: false,
 
                     sortAscending: true,
@@ -270,23 +272,35 @@
                     searchResults: []
 
                 };
-
             },
-
-
-            // METHODS
 
             methods: {
 
-                // GET - Retrieve lessons from the backend
+                addImages(lessons) {
+
+                    lessons.forEach(lesson => {
+
+                        const imageFile = lessonImages[lesson.id];
+
+                        lesson.image = imageFile
+                            ? API_URL + "/images/" + imageFile
+                            : "";
+
+                        lesson.alt = lesson.subject + " lesson";
+
+                    });
+
+                    return lessons;
+
+                },
 
                 async fetchData() {
 
-                    const url = "http://localhost:3000/lessons";
-
                     try {
 
-                        const response = await fetch(url);
+                        const response = await fetch(
+                            API_URL + "/lessons"
+                        );
 
                         if (!response.ok) {
                             throw new Error(
@@ -296,85 +310,47 @@
 
                         const data = await response.json();
 
-                        console.log("Lessons received:", data);
-
-                        this.lessons = data;
-
-                        // Lesson image mapping
-
-                        const images = {
-                            1001: "Maths.lesson.png",
-                            1002: "English.lesson.png",
-                            1003: "Biology.lesson.png",
-                            1004: "History.lesson.png",
-                            1005: "Physics.lesson.png",
-                            1006: "Chemistry.lesson.png",
-                            1007: "Science.lesson.png",
-                            1008: "Coding.lesson.png",
-                            1009: "Piano.activities.png",
-                            1010: "Football.activities.png"
-                        };
-
-                        this.lessons.forEach(lesson => {
-
-                            lesson.image =
-                                "http://localhost:3000/images/" +
-                                images[lesson.id];
-
-                            lesson.alt = lesson.subject + " lesson";
-
-                        });
+                        this.lessons = this.addImages(data);
 
                         this.searchResults = this.lessons;
 
-                        console.log("Lessons displayed:", this.searchResults);
+                        console.log("Lessons received:", this.lessons);
 
                     } catch (error) {
 
                         console.error("Error fetching lessons:", error);
 
+                        throw error;
+
                     }
 
                 },
-
-
-                // ADD LESSON TO CART
 
                 addToCart(lesson) {
 
-                    if (this.canAddToCart(lesson)) {
-
-                        this.cart.push(lesson.id);
-
-                        const originalLesson = this.lessons.find(
-                            item => item.id === lesson.id
-                        );
-
-                        // Update original lesson if search returned a separate object
-
-                        if (originalLesson && originalLesson !== lesson) {
-                            originalLesson.availability--;
-                        }
-
-                        lesson.availability--;
-
-                        this.orderConfirmed = false;
-
+                    if (!this.canAddToCart(lesson)) {
+                        return;
                     }
 
+                    this.cart.push(lesson.id);
+
+                    const originalLesson = this.lessons.find(
+                        item => String(item.id) === String(lesson.id)
+                    );
+
+                    if (originalLesson && originalLesson !== lesson) {
+                        originalLesson.availability--;
+                    }
+
+                    lesson.availability--;
+
                 },
-
-
-                // CHECK IF LESSON CAN BE ADDED
 
                 canAddToCart(lesson) {
 
-                    return lesson.availability > 0;
+                    return Number(lesson.availability) > 0;
 
                 },
-
-
-                // SHOW OR HIDE CART
 
                 toggleCart() {
 
@@ -382,30 +358,26 @@
 
                 },
 
-
-                // COUNT LESSONS IN CART
-
                 countLessonInCart(id) {
 
                     return this.cart.filter(
-                        cartId => cartId === id
+                        cartId => String(cartId) === String(id)
                     ).length;
 
                 },
 
-
-                // REMOVE ONE LESSON FROM CART
-
                 removeFromCart(lesson) {
 
-                    const index = this.cart.indexOf(lesson.id);
+                    const index = this.cart.findIndex(
+                        cartId => String(cartId) === String(lesson.id)
+                    );
 
                     if (index !== -1) {
 
                         this.cart.splice(index, 1);
 
                         const originalLesson = this.lessons.find(
-                            item => item.id === lesson.id
+                            item => String(item.id) === String(lesson.id)
                         );
 
                         if (originalLesson && originalLesson !== lesson) {
@@ -414,28 +386,22 @@
 
                         lesson.availability++;
 
-                        this.orderConfirmed = false;
-
                     }
 
                 },
 
-
-                // PUT - UPDATE LESSON AVAILABILITY IN MONGODB
-
                 async updateLesson(lesson) {
-
-                    const updateBody = {
-                        availability: lesson.availability
-                    };
-
-                    // Use MongoDB _id if available.
-                    // Otherwise use the coursework lesson ID.
 
                     const lessonId = lesson._id || lesson.id;
 
+                    const updateBody = {
+                        availability: Number(lesson.availability)
+                    };
+
                     const url =
-                        "http://localhost:3000/lessons/" + lessonId;
+                        API_URL + "/lessons/" + encodeURIComponent(lessonId);
+
+                    console.log("Sending PUT request:", url, updateBody);
 
                     const response = await fetch(url, {
 
@@ -461,20 +427,16 @@
 
                     }
 
-                    console.log("Lesson updated successfully:", result);
+                    console.log("Lesson updated:", result);
 
                     return result;
 
                 },
 
-
-                // POST ORDER AND UPDATE LESSON AVAILABILITY
-
                 async checkout() {
 
                     if (
                         !this.canCheckout ||
-                        this.numberOfItems === 0 ||
                         this.submitting
                     ) {
                         return;
@@ -482,7 +444,6 @@
 
                     this.submitting = true;
 
-                    // Store the order details before resetting anything
 
                     const orderData = {
 
@@ -490,7 +451,7 @@
 
                         telephone: this.order.telephone,
 
-                        // Cart contains lesson IDs only
+                        // Store lesson IDs only
 
                         cart: [...this.cart]
 
@@ -500,10 +461,8 @@
 
                         console.log("Submitting order:", orderData);
 
-                        // STEP 1: SAVE ORDER IN MONGODB
-
                         const response = await fetch(
-                            "http://localhost:3000/orders",
+                            API_URL + "/orders",
                             {
 
                                 method: "POST",
@@ -527,39 +486,33 @@
 
                         }
 
-                        console.log(
-                            "Order saved successfully:",
-                            orderResult
-                        );
-
-
-                        // STEP 2: GET UNIQUE LESSON IDs FROM CART
+                        console.log("Order saved:", orderResult);
 
                         const uniqueLessonIds = [
-                            ...new Set(this.cart)
+                            ...new Set(this.cart.map(String))
                         ];
 
 
-                        // STEP 3: UPDATE EACH LESSON IN MONGODB
+                        // for loop to update each lesson
 
                         for (const lessonId of uniqueLessonIds) {
 
                             const lesson = this.lessons.find(
-                                item => item.id === lessonId
+                                item => String(item.id) === lessonId
                             );
 
                             if (!lesson) {
 
                                 throw new Error(
-                                    "Lesson not found: " + lessonId
+                                    "Could not find lesson: " + lessonId
                                 );
 
                             }
 
                             console.log(
-                                "Updating lesson:",
+                                "Updating:",
                                 lesson.subject,
-                                "Availability:",
+                                "New availability:",
                                 lesson.availability
                             );
 
@@ -567,20 +520,12 @@
 
                         }
 
-
-                        // STEP 4: EMPTY THE CART
-
                         this.cart = [];
 
-
-                        // STEP 5: RESET CUSTOMER DETAILS
-
-                        this.order.name = "";
-
-                        this.order.telephone = "";
-
-
-                        // STEP 6: CLEAR SEARCH AND RETURN TO LESSONS PAGE
+                        this.order = {
+                            name: "",
+                            telephone: ""
+                        };
 
                         this.searchQuery = "";
 
@@ -588,19 +533,11 @@
 
                         this.displayCart = false;
 
-                        this.orderConfirmed = true;
-
-                        console.log(
-                            "Order completed and lesson availability refreshed."
-                        );
-
+                        alert("Your order has been placed successfully!");
 
                     } catch (error) {
 
-                        console.error(
-                            "Error submitting order:",
-                            error
-                        );
+                        console.error("Error submitting order:", error);
 
                         alert(
                             "Your order could not be completed: " +
@@ -616,7 +553,7 @@
                 },
 
 
-                // SEARCH LESSONS
+                // Search lesson function
 
                 async searchLessons() {
 
@@ -633,55 +570,29 @@
                     try {
 
                         const response = await fetch(
-                            "http://localhost:3000/search?q=" +
+                            API_URL + "/search?q=" +
                             encodeURIComponent(searchTerm)
                         );
 
                         if (!response.ok) {
-
-                            throw new Error("Failed to search lessons");
-
+                            throw new Error(
+                                "Search failed: " + response.status
+                            );
                         }
 
                         const results = await response.json();
 
-                        // Image mapping for search results
-
-                        const images = {
-                            1001: "Maths.lesson.png",
-                            1002: "English.lesson.png",
-                            1003: "Biology.lesson.png",
-                            1004: "History.lesson.png",
-                            1005: "Physics.lesson.png",
-                            1006: "Chemistry.lesson.png",
-                            1007: "Science.lesson.png",
-                            1008: "Coding.lesson.png",
-                            1009: "Piano.activities.png",
-                            1010: "Football.activities.png"
-                        };
-
-                        results.forEach(lesson => {
-
-                            lesson.image =
-                                "http://localhost:3000/images/" +
-                                images[lesson.id];
-
-                            lesson.alt = lesson.subject + " lesson";
-
-                        });
-
-                        this.searchResults = results;
+                        this.searchResults = this.addImages(results);
 
                     } catch (error) {
 
                         console.error("Error searching lessons:", error);
 
+                        alert("Unable to search lessons: " + error.message);
+
                     }
 
                 },
-
-
-                // CLEAR SEARCH
 
                 clearSearch() {
 
@@ -693,12 +604,7 @@
 
             },
 
-
-            // COMPUTED PROPERTIES
-
             computed: {
-
-                // TOTAL ITEMS IN CART
 
                 numberOfItems() {
 
@@ -706,25 +612,18 @@
 
                 },
 
-
-                // CHECK CUSTOMER DETAILS AND CART
-
                 canCheckout() {
 
                     return (
-
                         this.order.name.trim() !== "" &&
-
                         this.order.telephone.trim() !== "" &&
-
                         this.numberOfItems > 0
-
                     );
 
                 },
 
 
-                // SORT LESSONS
+                // organize the lessons by sorting it
 
                 sortedLessons() {
 
@@ -738,12 +637,13 @@
                         ) {
 
                             result =
-                                a[this.sortType] - b[this.sortType];
+                                Number(a[this.sortType]) -
+                                Number(b[this.sortType]);
 
                         } else {
 
-                            result = a[this.sortType].localeCompare(
-                                b[this.sortType],
+                            result = String(a[this.sortType] || "").localeCompare(
+                                String(b[this.sortType] || ""),
                                 undefined,
                                 { sensitivity: "base" }
                             );
@@ -758,12 +658,12 @@
 
             },
 
-
-            // LOAD DATA WHEN APP STARTS
-
+            // Here it will load the data when the app has starts
             created() {
 
-                this.fetchData();
+                this.fetchData().catch(error => {
+                    console.error("Could not load ClassHub lessons:", error);
+                });
 
             }
 
