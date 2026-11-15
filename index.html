@@ -35,6 +35,13 @@
 
             <h2>After-School Lessons</h2>
 
+            <div
+                v-if="orderConfirmed"
+                class="success-message"
+                role="status">
+                Your order has been placed successfully!
+            </div>
+
             <!-- SEARCH -->
 
             <div class="search-container">
@@ -139,6 +146,13 @@
                 Your Cart is empty
             </p>
 
+            <p
+                v-if="orderConfirmed"
+                class="success-message"
+                role="status">
+                Your order has been placed successfully!
+            </p>
+
             <!-- CART ITEMS -->
 
             <div
@@ -191,9 +205,12 @@
                     id="customerName"
                     v-model.trim="order.name"
                     placeholder="Enter your full name"
-                    pattern="[A-Za-z ]+"
-                    title="Please enter letters and spaces only."
+                    autocomplete="name"
                     required>
+
+               <p v-if="order.name && !isValidName()" class="validation-error">
+                    Your name must contain at least 8 letters.
+               </p>
 
                 <label for="customerTelephone">
                     Telephone Number:
@@ -203,10 +220,15 @@
                     type="tel"
                     id="customerTelephone"
                     v-model.trim="order.telephone"
-                    placeholder="Enter your telephone number"
-                    pattern="[0-9]+"
-                    title="Please enter numbers only."
+                    placeholder="e.g. 07223456759 or 02012345678"
+                    autocomplete="tel"
                     required>
+
+                <p
+                    v-if="order.telephone && !isValidTelephone()"
+                    class="validation-error">
+                    Enter a valid UK mobile or landline number.
+                </p>
 
                 <button
                     type="submit"
@@ -255,6 +277,9 @@
                     cart: [],
 
                     displayCart: false,
+
+                    orderConfirmed: false,
+                    submitting: false,
 
                     order: {
                         name: "",
@@ -352,6 +377,35 @@
 
                 },
 
+                isValidName() {
+                    const name = this.order.name.trim();
+
+                    const allowedCharacters = /^[A-Za-zÀ-ÿ\s'-]+$/;
+
+                    const letterCount = (name.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+
+                    return allowedCharacters.test(name) && letterCount >= 8;
+                },
+
+                //checking if the number is UK Mobile or Landline telephone
+                isValidTelephone() {
+                    let telephone = this.order.telephone.trim();
+
+                    // Remove spaces, brackets and hyphens
+                    telephone = telephone.replace(/[\s()-]/g, "");
+
+                    // Convert +44 to 0
+                    if (telephone.startsWith("+44")) {
+                        telephone = "0" + telephone.substring(3);
+                    }
+
+                    const mobile = /^07\d{9}$/;
+
+                    const landline = /^(01\d{8,9}|02\d{9}|03\d{9})$/;
+
+                    return mobile.test(telephone) || landline.test(telephone);
+                },
+
                 toggleCart() {
 
                     this.displayCart = !this.displayCart;
@@ -443,7 +497,8 @@
                     }
 
                     this.submitting = true;
-
+                    
+                    this.orderConfirmed = false;
 
                     const orderData = {
 
@@ -533,7 +588,11 @@
 
                         this.displayCart = false;
 
-                        alert("Your order has been placed successfully!");
+                       this.orderConfirmed = true;
+                       // Automatically hide the message after 2 second
+                        setTimeout(() => {
+                            this.orderConfirmed = false;
+                        }, 2000);
 
                     } catch (error) {
 
@@ -551,7 +610,6 @@
                     }
 
                 },
-
 
                 // Search lesson function
 
@@ -615,8 +673,8 @@
                 canCheckout() {
 
                     return (
-                        this.order.name.trim() !== "" &&
-                        this.order.telephone.trim() !== "" &&
+                        this.isValidName() &&
+                        this.isValidTelephone() &&
                         this.numberOfItems > 0
                     );
 
