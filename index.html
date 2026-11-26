@@ -285,8 +285,6 @@
                         telephone: ""
                     },
 
-                    submitting: false,
-
                     sortAscending: true,
 
                     sortType: "price",
@@ -383,7 +381,7 @@
 
                     const letterCount = (name.match(/[A-Za-zÀ-ÿ]/g) || []).length;
 
-                    return allowedCharacters.test(name) && letterCount >= 8;
+                    return allowedCharacters.test(name) && letterCount >= 5;
                 },
 
                 //checking if the number is UK Mobile or Landline telephone

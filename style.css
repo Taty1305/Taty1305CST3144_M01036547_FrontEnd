@@ -1,4 +1,4 @@
-@charset "UFT-8";
+@charset "UTF-8";
 
 * {
     box-sizing: border-box;
@@ -325,16 +325,6 @@ form button {
     margin-top: 14px;
 }
 
-.success {
-    margin: 20px 0;
-    padding: 16px 18px;
-    border: 1px solid #b7e4c7;
-    border-radius: 10px;
-    color: var(--success);
-    background: var(--success-bg);
-    font-weight: 700;
-}
-
 #lesson > div p {
     overflow-wrap: anywhere;
 }
@@ -465,11 +455,6 @@ form button {
     color: #dc3545;
     font-size: 14px;
     margin-top: 5px;
-}
-
-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
 }
 
 @media (max-width: 600px) {
