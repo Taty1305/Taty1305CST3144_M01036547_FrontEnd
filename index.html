@@ -636,8 +636,15 @@
                         }
 
                         const results = await response.json();
+                        // Here the server will decide which lessons match,then will show the local lesson objects 
+                        const matchingIds = new Set(
+                            results.map(result => String(result.id))
+                        );
 
-                        this.searchResults = this.addImages(results);
+                        this.searchResults = this.lessons.filter(
+                            lesson => matchingIds.has(String(lesson.id))
+                        );
+                       // this.searchResults = this.addImages(results);
 
                     } catch (error) {
 
